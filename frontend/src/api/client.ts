@@ -1,7 +1,12 @@
 import axios from 'axios';
 
+// In local dev, '/api' is proxied to localhost:8080 by Vite (see vite.config.ts).
+// In production the frontend and backend are on different domains, so the
+// full backend URL must be baked in at build time via VITE_API_BASE_URL.
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+
 export const api = axios.create({
-  baseURL: '/api',
+  baseURL,
   headers: { 'Content-Type': 'application/json' },
   timeout: 30000,
 });
