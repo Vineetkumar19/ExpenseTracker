@@ -64,10 +64,19 @@ public class IngestionRule {
      * Rs.X" trailer as routine information - filtering on that phrase
      * would silently reject genuine transactions, not just junk. Only
      * filter phrases that are exclusive to non-transactional messages.
+     *
+     * Bare "otp" is deliberately NOT in this list either, for the same
+     * reason: bank transaction emails routinely include a security
+     * disclaimer footer like "never share your card number/CVV/OTP with
+     * anyone", which contains the substring "otp" despite being a
+     * completely ordinary, legitimate transaction alert. "one time
+     * password" (spelled out) is more specific and safe to keep, and
+     * "do not share"/"never share" already catch real OTP messages
+     * phrased the standard way ("do not share this OTP with anyone").
      */
     @Column(name = "ignore_keywords", length = 600)
     @Builder.Default
-    private String ignoreKeywords = "otp,one time password,do not share,never share,is your verification,"
+    private String ignoreKeywords = "one time password,do not share,never share,is your verification,"
             + "will expire,offer,discount,cashback offer,congratulations,you have won,pre-approved,"
             + "loan offer,apply now,statement is ready,due on,e-statement";
 

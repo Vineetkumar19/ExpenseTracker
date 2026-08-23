@@ -50,19 +50,24 @@ public class DataSeeder implements CommandLineRunner {
             "(?:INR|Rs\\.?|RS\\.?|₹)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)";
 
     /**
-     * Merchant/payee capture. Handles four real-world shapes seen across
+     * Merchant/payee capture. Handles five real-world shapes seen across
      * banks: "...to SOMEONE on 12-05-25", "...at MERCHANT", the card-swipe
-     * format where the merchant follows a hh:mm:ss timestamp, and the UPI
+     * format where the merchant follows a hh:mm:ss timestamp, the UPI
      * reference format "UPI/P2A/&lt;refnumber&gt;/PAYEE NAME" (Axis, and
      * common across many banks) where the name follows a long numeric
-     * reference and a slash. The leading \\b matters: without it, "to"
-     * matches inside words like ZOMATO and captures garbage. The lookahead
-     * stops the capture at a reference number, date, filler word, opening
-     * parenthesis (covers "to PAYEE (UPI Ref: ...)" - slice's format) or
-     * newline, so it can't swallow the rest of the message.
+     * reference and a slash, and the "From&nbsp;&nbsp;PAYEE NAME" label-value
+     * line used in slice's credit emails. The leading \\b matters: without
+     * it, "to" matches inside words like ZOMATO and captures garbage. The
+     * time-prefix branch refuses to fire when immediately followed by a
+     * timezone abbreviation ("...12:26:47 IST") - some banks' emails put
+     * that right before the real transaction-info line, and without this
+     * guard the regex would capture "IST" itself as if it were a name. The
+     * lookahead stops the capture at a reference number, date, filler word,
+     * opening parenthesis (covers "to PAYEE (UPI Ref: ...)" - slice's SMS
+     * format) or newline, so it can't swallow the rest of the message.
      */
     private static final String MERCHANT_REGEX =
-            "(?:\\b(?:to|at|towards|VPA)\\s+|\\d{2}:\\d{2}:\\d{2}\\s+|\\d{6,}/)"
+            "(?:\\b(?:to|at|towards|VPA|From)\\s+|\\d{2}:\\d{2}:\\d{2}\\s+(?!(?:IST|UTC|GMT)\\b)|\\d{6,}/)"
             + "([A-Za-z0-9][A-Za-z0-9 .@&'_-]{2,45}?)"
             + "(?=\\s+(?:on|via|refno|ref|using|dated|thru|info|upi|avl|available|from|txn|not|a/c|ac)\\b"
             + "|\\s*[(.,;\\n]|$)";

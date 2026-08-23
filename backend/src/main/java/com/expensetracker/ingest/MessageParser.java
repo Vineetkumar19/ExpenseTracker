@@ -120,6 +120,19 @@ public class MessageParser {
     private static final List<String> FILLER_PREFIXES =
             List.of("your ", "the ", "my ", "a/c", "ac ", "account", "you ");
 
+    /**
+     * Ordinary connector words that essentially never appear inside a real
+     * merchant/payee name, but do appear in footer prose like "connect with
+     * us for any clarification" or "talk to us" - boilerplate that a loose
+     * regex can occasionally latch onto when a bank's own template mangles
+     * or truncates the real payee field. Checked as whole words so we don't
+     * reject a merchant that merely contains one as a substring.
+     */
+    private static final List<String> PROSE_INDICATOR_WORDS =
+            List.of("with", "for", "any", "us", "and", "please", "kindly", "clarification", "connect");
+
+    private static final java.util.regex.Pattern WORD_SPLIT = java.util.regex.Pattern.compile("\\s+");
+
     private String extractMerchant(String text, IngestionRule rule, RawMessage message) {
         if (StringUtils.hasText(rule.getMerchantRegex())) {
             try {
@@ -157,6 +170,15 @@ public class MessageParser {
         }
         // A capture that is only digits/punctuation is a reference number.
         if (!candidate.matches(".*[A-Za-z].*")) return null;
+
+        // Footer prose ("connect with us for any clarification") can look like
+        // a valid capture when a bank's own template truncates or omits the
+        // real payee field, letting the regex fall through to boilerplate
+        // later in the message. Reject anything containing an everyday
+        // connector word no real merchant/payee name would use.
+        for (String word : WORD_SPLIT.split(lower)) {
+            if (PROSE_INDICATOR_WORDS.contains(word)) return null;
+        }
 
         return candidate;
     }
