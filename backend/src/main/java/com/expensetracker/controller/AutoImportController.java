@@ -64,6 +64,23 @@ public class AutoImportController {
         return Map.of("result", emailSyncService.runSync());
     }
 
+    /**
+     * Clears rejected EMAIL messages (NO_RULE_MATCH, NOT_A_TRANSACTION,
+     * NO_AMOUNT, ERROR) so the next sync re-evaluates them - useful right
+     * after fixing a rule pattern, since a message that was already looked
+     * at is otherwise never reconsidered. Never touches CREATED/UPGRADED
+     * rows, so it can't cause a re-import or duplicate.
+     */
+    @PostMapping("/email/retry-failed")
+    public Map<String, Object> retryFailedEmails() {
+        int cleared = processedMessageRepository.deleteByChannelAndStatusIn(
+                IngestionChannel.EMAIL,
+                List.of(ProcessStatus.NO_RULE_MATCH, ProcessStatus.NOT_A_TRANSACTION,
+                        ProcessStatus.NO_AMOUNT, ProcessStatus.ERROR));
+        return Map.of("cleared", cleared, "message",
+                "Cleared " + cleared + " rejected email record(s). Run 'Sync email now' to re-evaluate them.");
+    }
+
     @GetMapping("/log")
     public List<ProcessedMessageResponse> log(@RequestParam(defaultValue = "40") int limit) {
         int safeLimit = Math.min(Math.max(limit, 1), 200);
