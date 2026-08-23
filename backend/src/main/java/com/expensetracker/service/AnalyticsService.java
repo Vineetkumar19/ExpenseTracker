@@ -57,10 +57,12 @@ public class AnalyticsService {
         BigDecimal variableAllowance = totalBudget.subtract(recurringCommitted).max(BigDecimal.ZERO);
         BigDecimal variableRemaining = variableAllowance.subtract(variableSpent);
 
+        // The dashboard card scrolls in place, so send a useful window rather
+        // than the handful that used to fit before a "See all" link.
         List<TransactionResponse> recent = txns.stream()
                 .sorted(Comparator.comparing(Transaction::getDate).reversed()
                         .thenComparing(Transaction::getId, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(8)
+                .limit(50)
                 .map(EntityMapper::toResponse)
                 .toList();
 
@@ -92,16 +94,18 @@ public class AnalyticsService {
         List<Transaction> txns = transactionRepository.findByDateBetween(from, to);
 
         TransactionType effectiveType = breakdownType != null ? breakdownType : TransactionType.DEBIT;
+        // The daily series and merchant list follow the requested type as well
+        // as the category breakdown, so the Analytics page can show an income
+        // view instead of only ever charting expenses.
         List<Transaction> forBreakdown = txns.stream().filter(t -> t.getType() == effectiveType).toList();
-        List<Transaction> expenseTxns = txns.stream().filter(t -> t.getType() == TransactionType.DEBIT).toList();
 
         return MonthlyAnalytics.builder()
                 .month(monthStr)
                 .totalIncome(scale(sum(txns, t -> t.getType() == TransactionType.CREDIT)))
                 .totalExpense(scale(sum(txns, t -> t.getType() == TransactionType.DEBIT)))
                 .categoryTotals(groupByCategory(forBreakdown))
-                .dailySpending(groupByDay(expenseTxns, from, to))
-                .topMerchants(groupByMerchant(expenseTxns))
+                .dailySpending(groupByDay(forBreakdown, from, to))
+                .topMerchants(groupByMerchant(forBreakdown))
                 .build();
     }
 

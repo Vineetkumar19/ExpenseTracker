@@ -154,9 +154,32 @@ or deleted. The Auto-Import page has a **Sync email now** button for an immediat
 - Transaction ledger with search, filters (category, source, type, date range, amount range), pagination
 - Recurring payments as committed spend, normalised to a monthly figure (weekly ×4.33, yearly ÷12)
 - Budget: Total → Committed recurring → Variable allowance → Remaining, with overspend handling
-- Dashboard: month summary, budget progress, upcoming recurring, recent transactions, top-category highlight
-- Analytics: category donut, daily trend, top merchants, yearly table + chart, month-vs-month comparison with a plain-English summary
+- Dashboard: month summary, budget progress, scrollable upcoming-recurring and recent-transaction lists
+- Analytics: expense/income toggle driving the daily trend, category donut, top merchants/sources
+- Compare: two monthly PDF reports in, a full month-vs-month breakdown out (see below)
 - Monthly PDF report generated backend-side, so it always agrees with the dashboard
+
+## Monthly reset workflow
+
+The free hosted Postgres instance expires roughly every 30 days, so this app is
+built around that rather than pretending otherwise:
+
+1. At the end of each month, download the PDF report from **Reports**.
+2. Let the database lapse (or clear it) and start the next month clean.
+3. To look across months, go to **Analytics → Compare** and upload two of those
+   PDFs. You get totals, per-category and per-merchant movement, what was new,
+   what stopped, and a written summary of what actually changed.
+
+Each report carries its own figures inside the PDF file, so a comparison never
+touches the database and keeps working years later. Keep the PDFs somewhere you
+won't lose them — they are the only long-term record.
+
+> There is deliberately no "Yearly" view. Building one from stored rows would
+> show an empty or misleading year given the monthly reset, so cross-month
+> analysis lives in Compare, where the data actually survives.
+>
+> Reports downloaded **before** this feature existed do not carry the embedded
+> figures. Re-download any month you still have live data for.
 - Merchant-keyword category prediction (Swiggy → Food), always overridable
 - Auto-Import: SMS + email rules, activity log, per-rule tuning
 

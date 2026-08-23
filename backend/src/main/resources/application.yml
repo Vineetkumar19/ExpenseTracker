@@ -35,6 +35,13 @@ spring:
     date-format: yyyy-MM-dd
     time-zone: Asia/Kolkata
 
+  # Monthly report PDFs are only a few KB, but leave generous headroom so a
+  # long transaction list can never be rejected as too large on upload.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 25MB
+
 app:
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}

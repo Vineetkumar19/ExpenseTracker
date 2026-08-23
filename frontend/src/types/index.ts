@@ -117,6 +117,40 @@ export interface CompareResult {
   summary: string;
 }
 
+// ---- PDF-to-PDF month comparison ----
+// The hosted database is reset periodically, so cross-month analysis reads the
+// downloaded monthly PDFs instead of stored history.
+export type CompareStatus = 'ONLY_A' | 'ONLY_B' | 'BOTH';
+
+export interface CompareLine {
+  name: string;
+  a: number;
+  b: number;
+  change: number;
+  status: CompareStatus;
+}
+
+export interface ReportCompare {
+  monthA: string;
+  monthB: string;
+  expenseA: number;
+  expenseB: number;
+  expenseChange: number;
+  expenseChangePercent: number;
+  incomeA: number;
+  incomeB: number;
+  incomeChange: number;
+  recurringA: number;
+  recurringB: number;
+  transactionCountA: number;
+  transactionCountB: number;
+  topCategoryA: string | null;
+  topCategoryB: string | null;
+  categories: CompareLine[];
+  merchants: CompareLine[];
+  summary: string;
+}
+
 export interface Highlights {
   month: string;
   topCategory: { name: string; amount: number; percent: number; changeVsPrevMonth: number } | null;

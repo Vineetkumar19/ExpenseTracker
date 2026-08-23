@@ -332,3 +332,58 @@ code { background: #F0F1F8; padding: 2px 6px; border-radius: 6px; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 .text-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 460px; }
 .sidebar { overflow-y: auto; }
+
+/* ---------- Scrollable dashboard lists ---------- */
+/* Sized to show ~5 rows before scrolling, so both dashboard cards stay the
+   same height no matter how many recurring payments or transactions exist. */
+.scroll-list {
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 6px;
+  margin-right: -6px;
+}
+.scroll-list::-webkit-scrollbar { width: 6px; }
+.scroll-list::-webkit-scrollbar-thumb { background: #D6D9EC; border-radius: 8px; }
+.scroll-list::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Compare-from-PDF ---------- */
+.dropzone {
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 22px 18px;
+  text-align: center;
+  transition: border-color .15s ease, background .15s ease;
+  cursor: pointer;
+  background: #FBFBFE;
+}
+.dropzone:hover, .dropzone.dragging { border-color: var(--primary); background: var(--primary-light); }
+.dropzone.filled { border-style: solid; border-color: var(--success); background: var(--success-bg); }
+.dropzone input[type="file"] { display: none; }
+.dropzone-label { font-size: 13px; font-weight: 700; color: var(--text); }
+.dropzone-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.kv-tile { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; }
+.kv-tile .kv-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.kv-tile .kv-value { font-size: 19px; font-weight: 800; margin-top: 4px; }
+.kv-tile .kv-sub { font-size: 12px; margin-top: 3px; font-weight: 700; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chip {
+  font-size: 12px; font-weight: 600; padding: 5px 10px;
+  border-radius: 20px; background: var(--cat-grey); color: var(--cat-grey-fg);
+}
+/* Expense/Income selector on Analytics - the stat cards double as the toggle. */
+.flow-toggle {
+  text-align: left;
+  border: 2px solid transparent;
+  transition: border-color .15s ease, transform .15s ease;
+  font: inherit;
+  color: inherit;
+}
+.flow-toggle:hover { transform: translateY(-1px); }
+.flow-toggle.selected { border-color: var(--primary); }
+
+.chip-new { background: var(--danger-bg); color: var(--danger); }
+.chip-gone { background: var(--success-bg); color: var(--success); }
+.chip-both { background: var(--primary-light); color: var(--primary); }

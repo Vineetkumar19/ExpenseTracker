@@ -27,6 +27,42 @@ public class MessageParser {
     /** Guard against catastrophic regex backtracking on unusually long bodies. */
     private static final int MAX_BODY_CHARS = 20_000;
 
+    /**
+     * How much of a message counts as its "head" for ignore-keyword matching.
+     * Generous enough to cover a whole SMS and the meaningful part of a bank
+     * email, short enough to exclude the legal footer that follows.
+     */
+    private static final int HEAD_CHARS = 600;
+
+    /**
+     * Phrases that reliably mark the start of an email's sign-off or legal
+     * footer. Everything from here on is boilerplate, and it is exactly where
+     * banks put the security warnings ("never share your OTP") that would
+     * otherwise get a genuine transaction alert thrown away.
+     */
+    private static final List<String> FOOTER_MARKERS = List.of(
+            "feel free to connect", "always open to help", "regards,", "best,",
+            "reach us at", "digital safety tips", "talk to us", "call us at",
+            "this is a system generated", "terms & conditions", "terms and conditions",
+            "confidential", "unsubscribe", "copyright", "all rights reserved",
+            "please do not share", "never share your", "rbi never"
+    );
+
+    /**
+     * The part of a message that carries its actual intent: everything before
+     * the sign-off/footer, capped so a runaway body can't be scanned in full.
+     */
+    private String headOf(String lowerText) {
+        int cut = Math.min(lowerText.length(), HEAD_CHARS);
+        for (String marker : FOOTER_MARKERS) {
+            int at = lowerText.indexOf(marker);
+            if (at >= 0 && at < cut) {
+                cut = at;
+            }
+        }
+        return lowerText.substring(0, cut);
+    }
+
     public ParseOutcome parse(RawMessage message, List<IngestionRule> rules) {
         String sender = message.getSender() == null ? "" : message.getSender();
         IngestionRule rule = matchRule(sender, rules);
@@ -43,7 +79,14 @@ public class MessageParser {
         String haystack = StringUtils.hasText(message.getSubject()) ? message.getSubject() + "\n" + body : body;
         String lower = haystack.toLowerCase(Locale.ROOT);
 
-        String ignoreHit = firstKeywordHit(lower, rule.getIgnoreKeywords());
+        // Ignore keywords are matched against the HEAD of the message only.
+        // Bank transaction emails carry a long legal footer ("never share your
+        // password/CVV/OTP with anyone", "do not share your details") that
+        // contains the very phrases we use to spot real OTP/phishing messages -
+        // scanning the whole body rejected every genuine Axis and slice alert.
+        // A message whose actual intent is an OTP or a promo says so up front,
+        // so the opening of the message is where that signal legitimately lives.
+        String ignoreHit = firstKeywordHit(headOf(lower), rule.getIgnoreKeywords());
         if (ignoreHit != null) {
             return ParseOutcome.reject(ProcessStatus.NOT_A_TRANSACTION,
                     "Looks non-transactional (matched ignore keyword \"" + ignoreHit + "\").", rule);

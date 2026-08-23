@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Wallet, TrendingUp, TrendingDown, PiggyBank, Sparkles, Repeat } from 'lucide-react';
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, PiggyBank, Sparkles, Repeat } from 'lucide-react';
 import { AnalyticsAPI } from '../api/analytics';
 import { DashboardSummary, Highlights } from '../types';
 import { currentMonthStr, shiftMonth, monthLabel, formatCurrency } from '../utils/format';
@@ -47,17 +46,17 @@ export default function Dashboard() {
           <div className="label">Total Monthly Budget</div>
           <div className="amount">{formatCurrency(data.totalBudget)}</div>
           <div className="meta-row">
-            <div><span className="meta-label">Committed Recurring</span><span className="meta-value">{formatCurrency(data.recurringCommitted)}</span></div>
+            <div><span className="meta-label">Recurring Cost</span><span className="meta-value">{formatCurrency(data.recurringCommitted)}</span></div>
             <div><span className="meta-label">Variable Allowance</span><span className="meta-value">{formatCurrency(data.variableAllowance)}</span></div>
             <div>
-              <span className="meta-label">{data.variableRemaining < 0 ? 'Over budget' : 'Remaining'}</span>
+              <span className="meta-label">{data.variableRemaining < 0 ? 'Over Budget' : 'Remaining Balance'}</span>
               <span className="meta-value">{formatCurrency(Math.abs(data.variableRemaining))}</span>
             </div>
           </div>
         </div>
         <div className="card" style={{ background: 'transparent', boxShadow: 'none', padding: 0 }}>
           <div className="card" style={{ marginBottom: 16 }}>
-            <BudgetProgress label="Variable budget used" spent={data.variableSpent} total={data.variableAllowance}
+            <BudgetProgress label="Remaining Balance" spent={data.variableSpent} total={data.variableAllowance}
                              color={data.variableRemaining < 0 || variablePct >= 90
                                ? 'var(--danger)' : variablePct >= 75 ? 'var(--warning)' : 'var(--success)'} />
             <div className="flex-between mt-16">
@@ -85,9 +84,9 @@ export default function Dashboard() {
       <div className="grid grid-4 mt-24">
         <StatCard label="Income" value={formatCurrency(data.income)} icon={<TrendingUp size={18} color="var(--success)" />} iconBg="var(--success-bg)" />
         <StatCard label="Total Expense" value={formatCurrency(data.totalExpense)} icon={<TrendingDown size={18} color="var(--danger)" />} iconBg="var(--danger-bg)" />
-        <StatCard label="Recurring Committed" value={formatCurrency(data.recurringCommitted)} icon={<Repeat size={18} color="var(--warning)" />} iconBg="var(--warning-bg)" />
+        <StatCard label="Recurring Cost" value={formatCurrency(data.recurringCommitted)} icon={<Repeat size={18} color="var(--warning)" />} iconBg="var(--warning-bg)" />
         <StatCard
-          label={data.variableRemaining < 0 ? 'Over Variable Budget' : 'Variable Remaining'}
+          label={data.variableRemaining < 0 ? 'Over Budget' : 'Remaining Balance'}
           value={formatCurrency(Math.abs(data.variableRemaining))}
           icon={<PiggyBank size={18} color={data.variableRemaining < 0 ? 'var(--danger)' : 'var(--primary)'} />}
           iconBg={data.variableRemaining < 0 ? 'var(--danger-bg)' : 'var(--primary-light)'} />
@@ -97,35 +96,45 @@ export default function Dashboard() {
         <div className="card">
           <div className="section-head">
             <div className="section-title">Upcoming Recurring</div>
-            <Link className="link-btn" to="/recurring">See all</Link>
+            {data.upcomingRecurring.length > 0 && (
+              <span className="muted" style={{ fontSize: 12.5 }}>{data.upcomingRecurring.length} item(s)</span>
+            )}
           </div>
           {data.upcomingRecurring.length === 0 ? (
             <EmptyState title="No recurring payments yet" subtitle="Add rent, EMIs or subscriptions to see them here." />
           ) : (
-            data.upcomingRecurring.slice(0, 5).map((r) => (
-              <div className="txn-row" key={r.id}>
-                <div className="txn-left">
-                  <CategoryIcon name={r.categoryName} />
-                  <div>
-                    <div className="txn-name">{r.name}</div>
-                    <div className="txn-sub">Due day {r.dueDay} &middot; {r.frequency.toLowerCase()}</div>
+            /* Scrolls in place - the whole list stays on the dashboard rather
+               than sending you to another page to see the rest of it. */
+            <div className="scroll-list">
+              {data.upcomingRecurring.map((r) => (
+                <div className="txn-row" key={r.id}>
+                  <div className="txn-left">
+                    <CategoryIcon name={r.categoryName} />
+                    <div>
+                      <div className="txn-name">{r.name}</div>
+                      <div className="txn-sub">Due day {r.dueDay} &middot; {r.frequency.toLowerCase()}</div>
+                    </div>
                   </div>
+                  <div className="txn-amount amt-out">-{formatCurrency(r.amount)}</div>
                 </div>
-                <div className="txn-amount amt-out">-{formatCurrency(r.amount)}</div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
 
         <div className="card">
           <div className="section-head">
             <div className="section-title">Recent Transactions</div>
-            <Link className="link-btn" to="/transactions">See all</Link>
+            {data.recentTransactions.length > 0 && (
+              <span className="muted" style={{ fontSize: 12.5 }}>{data.recentTransactions.length} shown</span>
+            )}
           </div>
           {data.recentTransactions.length === 0 ? (
             <EmptyState title="No transactions yet" subtitle="Add your first transaction to get started." />
           ) : (
-            data.recentTransactions.slice(0, 6).map((t) => <TransactionRow txn={t} key={t.id} />)
+            <div className="scroll-list">
+              {data.recentTransactions.map((t) => <TransactionRow txn={t} key={t.id} />)}
+            </div>
           )}
         </div>
       </div>
