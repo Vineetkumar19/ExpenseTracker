@@ -1,0 +1,67 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: expense-tracker
+
+  # ---- Database (PostgreSQL) ----
+  # Override with DB_URL / DB_USERNAME / DB_PASSWORD environment variables.
+  # Render's connection string uses postgres:// or postgresql:// - the JDBC
+  # url needs the jdbc: prefix and (usually) ?sslmode=require for external DBs.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/expense_tracker}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: 20000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: Asia/Kolkata
+    open-in-view: false
+
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd
+    time-zone: Asia/Kolkata
+
+app:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  seed:
+    enabled: ${SEED_DEFAULTS:true}
+
+  # ---- Automatic transaction import ----
+  ingest:
+    # Shared secret the phone-side SMS forwarder must send as X-Ingest-Token.
+    # Leave blank to keep the SMS endpoint switched off.
+    token: ${INGEST_TOKEN:}
+    # How many days either side of a message we look for the same payment
+    # before treating it as a duplicate (guards against SMS + email double entry).
+    dedup-window-days: ${INGEST_DEDUP_WINDOW_DAYS:3}
+
+  # Email is the secondary channel - only some banks email every transaction.
+  email:
+    enabled: ${EMAIL_SYNC_ENABLED:false}
+    address: ${EMAIL_ADDRESS:}
+    app-password: ${EMAIL_APP_PASSWORD:}
+    imap-host: ${EMAIL_IMAP_HOST:imap.gmail.com}
+    lookback-days: ${EMAIL_LOOKBACK_DAYS:3}
+    poll-interval-minutes: ${EMAIL_POLL_INTERVAL_MINUTES:5}
+    # Scheduler needs milliseconds; keep in step with poll-interval-minutes above.
+    poll-interval-ms: ${EMAIL_POLL_INTERVAL_MS:300000}
+    connect-timeout-ms: ${EMAIL_CONNECT_TIMEOUT_MS:20000}
+
+logging:
+  level:
+    com.expensetracker: INFO

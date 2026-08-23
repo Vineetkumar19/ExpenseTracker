@@ -1,0 +1,18 @@
+# Optional: spins up a local MySQL instance for the backend.
+# Usage: docker compose up -d
+# Then run the backend with the default application.yml settings (no env vars needed).
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: expense-tracker-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: expense_tracker
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - expense_tracker_mysql_data:/var/lib/mysql
+
+volumes:
+  expense_tracker_mysql_data:
