@@ -56,14 +56,20 @@ public class IngestionRule {
 
     /**
      * Comma-separated keywords that disqualify a message entirely (OTPs,
-     * promotions, balance summaries). Checked before anything else, so junk
-     * never becomes a transaction.
+     * promotions, standalone balance-check summaries). Checked before
+     * anything else, so junk never becomes a transaction.
+     *
+     * IMPORTANT: "avl bal" / "available balance" are deliberately NOT in
+     * this list. Nearly every real debit/credit SMS includes an "Avl Bal
+     * Rs.X" trailer as routine information - filtering on that phrase
+     * would silently reject genuine transactions, not just junk. Only
+     * filter phrases that are exclusive to non-transactional messages.
      */
     @Column(name = "ignore_keywords", length = 600)
     @Builder.Default
     private String ignoreKeywords = "otp,one time password,do not share,never share,is your verification,"
             + "will expire,offer,discount,cashback offer,congratulations,you have won,pre-approved,"
-            + "loan offer,apply now,available balance is,avl bal,statement is ready,due on,e-statement";
+            + "loan offer,apply now,statement is ready,due on,e-statement";
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "default_category_id")
