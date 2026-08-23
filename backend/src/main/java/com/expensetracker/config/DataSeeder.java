@@ -50,18 +50,22 @@ public class DataSeeder implements CommandLineRunner {
             "(?:INR|Rs\\.?|RS\\.?|₹)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)";
 
     /**
-     * Merchant/payee capture. Handles the common "...to SOMEONE on 12-05-25"
-     * and "...at MERCHANT" phrasings, plus the card-swipe format where the
-     * merchant follows a hh:mm:ss timestamp. The leading \\b matters: without
-     * it, "to" matches inside words like ZOMATO and captures garbage. The
-     * lookahead stops the capture at a reference number, date or filler word
-     * so it can't swallow the rest of the message.
+     * Merchant/payee capture. Handles four real-world shapes seen across
+     * banks: "...to SOMEONE on 12-05-25", "...at MERCHANT", the card-swipe
+     * format where the merchant follows a hh:mm:ss timestamp, and the UPI
+     * reference format "UPI/P2A/&lt;refnumber&gt;/PAYEE NAME" (Axis, and
+     * common across many banks) where the name follows a long numeric
+     * reference and a slash. The leading \\b matters: without it, "to"
+     * matches inside words like ZOMATO and captures garbage. The lookahead
+     * stops the capture at a reference number, date, filler word, opening
+     * parenthesis (covers "to PAYEE (UPI Ref: ...)" - slice's format) or
+     * newline, so it can't swallow the rest of the message.
      */
     private static final String MERCHANT_REGEX =
-            "(?:\\b(?:to|at|towards|VPA)\\s+|\\d{2}:\\d{2}:\\d{2}\\s+)"
+            "(?:\\b(?:to|at|towards|VPA)\\s+|\\d{2}:\\d{2}:\\d{2}\\s+|\\d{6,}/)"
             + "([A-Za-z0-9][A-Za-z0-9 .@&'_-]{2,45}?)"
             + "(?=\\s+(?:on|via|refno|ref|using|dated|thru|info|upi|avl|available|from|txn|not|a/c|ac)\\b"
-            + "|\\s*[.,;\\n]|$)";
+            + "|\\s*[(.,;\\n]|$)";
 
     private record SeedRule(String name, IngestionChannel channel, String senderMatch) {}
 
@@ -74,7 +78,7 @@ public class DataSeeder implements CommandLineRunner {
             // --- SMS (priority channel) ---
             new SeedRule("SBI", IngestionChannel.SMS, "SBIUPI,SBIINB,SBIPSG,ATMSBI,CBSSBI,SBIBNK,-SBI,SBICRD"),
             new SeedRule("Axis Bank", IngestionChannel.SMS, "AXISBK,AXISBANK,AXISBL,-AXIS"),
-            new SeedRule("slice", IngestionChannel.SMS, "SLICEIT,SLICES,SLICEB,-SLICE"),
+            new SeedRule("slice", IngestionChannel.SMS, "SLICEIT,SLICES,SLICEB,-SLICE,SLCBNK"),
             new SeedRule("HDFC Bank", IngestionChannel.SMS, "HDFCBK,HDFCBN,-HDFC"),
             new SeedRule("ICICI Bank", IngestionChannel.SMS, "ICICIB,ICICIT,-ICICI"),
             new SeedRule("Kotak Bank", IngestionChannel.SMS, "KOTAKB,-KOTAK"),
