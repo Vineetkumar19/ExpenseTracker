@@ -85,8 +85,8 @@ public class DataSeeder implements CommandLineRunner {
 
             // --- Email (secondary channel) ---
             new SeedRule("SBI", IngestionChannel.EMAIL, "sbi.co.in,onlinesbi.com,alerts.sbi"),
-            new SeedRule("Axis Bank", IngestionChannel.EMAIL, "axisbank.com"),
-            new SeedRule("slice", IngestionChannel.EMAIL, "sliceit.com,slice.it"),
+            new SeedRule("Axis Bank", IngestionChannel.EMAIL, "axisbank.com,axis.bank.in"),
+            new SeedRule("slice", IngestionChannel.EMAIL, "slice.bank.in,sliceit.com,slice.it"),
             new SeedRule("HDFC Bank", IngestionChannel.EMAIL, "hdfcbank.net,hdfcbank.com"),
             new SeedRule("ICICI Bank", IngestionChannel.EMAIL, "icicibank.com"),
             new SeedRule("Kotak Bank", IngestionChannel.EMAIL, "kotak.com")
